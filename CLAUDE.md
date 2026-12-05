@@ -77,7 +77,7 @@ docs/              # disseny.md, benchmark.md/.json, report/build_report.py → 
 - Els temps de `main.py` inclouen planificació en fred: no són vàlids per al PDF (iteració 5 amb warm-up).
 
 ## Benchmark (iteració 5 feta)
-- Dades actuals al contenidor: SF 0,1 seed 42 amb summaries (càrrega ~2 min). `validate.py --sf 0.1` OK.
+- Les dades del contenidor les sobreescriu `main.py` (SF 0,01). Per tornar a mesurar: `load.py --sf 0.1 --reset --summaries`.
 - `python benchmark.py` (~3 min) regenera `docs/benchmark.md`/`.json`; construeix i esborra el model B temporalment.
 - La mida dels fitxers del store no és fiable (preassignació per blocs, registres esborrats): calcular l'espai per recompte.
 
@@ -87,6 +87,14 @@ docs/              # disseny.md, benchmark.md/.json, report/build_report.py → 
 - PDF: `.venv/Scripts/python docs/report/build_report.py` (Chrome headless). Agafa el Cypher de `queries.py` i les xifres de
   `docs/benchmark.json`: si canvia una query o es repeteix el benchmark, regenerar el PDF. Ha de quedar en ≤ 3 pàgines.
 - Les queries de `queries.py` tenen línies ≤ 62 caràcters perquè hi càpiguen a 2 columnes del PDF.
+
+## Lliurament (iteració 7 feta)
+- README final en català, pensat per al corrector; descriu el zip, no el repo (PDF i benchmark.md a l'arrel).
+- Zip (el fa l'usuari): PDF, README.md, docker-compose.yml, requirements.txt, .env.example, benchmark.md, src/*.py.
+  NO: .env, .venv, __pycache__, .git, CLAUDE.md, enunciat/teoria, docs/disseny.md, docs/report, benchmark.json.
+- Provat des d'una còpia neta (venv nou, sense .env): main.py, validate.py, maintenance.py, check_connection.py OK.
+- `reset_database` esborra primer relacions i després nodes per lots: el DETACH DELETE per lots exhauria la memòria
+  de transacció a SF 0,1 (els 1.000 Supplier cauen en un lot amb ~680.000 relacions).
 
 ## Convencions
 - Queries sempre parametritzades (`$date`, `$region`...), mai concatenant strings.

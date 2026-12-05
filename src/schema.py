@@ -71,9 +71,14 @@ def drop_index(driver: Driver, name: str) -> None:
 def reset_database(driver: Driver) -> None:
     """Deletes all data, constraints and indexes (except Neo4j's built-in lookup indexes)."""
     # CALL ... IN TRANSACTIONS needs an implicit (auto-commit) transaction: session.run, not execute_query.
+    # Relationships first, in bounded batches: a DETACH DELETE of dense nodes (a Supplier has ~680
+    # relationships) would put hundreds of thousands of deletions in one transaction and exhaust memory.
     with driver.session() as session:
         session.run(
-            "MATCH (n) CALL (n) { DETACH DELETE n } IN TRANSACTIONS OF 10000 ROWS"
+            "MATCH ()-[r]->() CALL (r) { DELETE r } IN TRANSACTIONS OF 50000 ROWS"
+        ).consume()
+        session.run(
+            "MATCH (n) CALL (n) { DELETE n } IN TRANSACTIONS OF 50000 ROWS"
         ).consume()
     for rec in driver.execute_query("SHOW CONSTRAINTS YIELD name").records:
         driver.execute_query(f"DROP CONSTRAINT {rec['name']} IF EXISTS")
