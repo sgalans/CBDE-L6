@@ -2,7 +2,7 @@
 
 Anna Campderrós Gallardo · Sergi Galán Soler
 
-El disseny, la justificació i les consultes en Cypher són a `CBDE-Lab6-Campderros-Galan.pdf`.
+El disseny, la justificació i les consultes en Cypher són a `CBDE-Entrega-Lab6.pdf`.
 Aquest codi crea l'esquema del graf, hi insereix dades de mostra i executa les 4 consultes.
 
 ## Requisits

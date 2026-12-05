@@ -36,7 +36,7 @@ INDEXES = {
     "part_size":           "RANGE INDEX FOR (p:Part)     ON (p.size)",         # Q2: ~2 % of parts
     "customer_mktsegment": "RANGE INDEX FOR (c:Customer) ON (c.mktsegment)",   # Q3: ~20 % of customers
 }
-# Deliberately NOT indexed (measured in iteration 5, docs/benchmark.md):
+# Deliberately NOT indexed (measured in iteration 5, benchmark.md):
 #   LineItem.shipdate: Q1 selects ~97 %; a forced index seek is slower than the label scan.
 #   Order.orderdate:   the planner starts Q3 from it (o_orderdate < D keeps ~48 %): 3.1x db hits, 1.8x time.
 #                      Q4 does 1.4x db hits with it and gains nothing in time.

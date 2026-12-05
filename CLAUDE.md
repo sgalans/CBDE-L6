@@ -36,8 +36,8 @@ src/
   queries.py       # fet: Q1, Q1_SUMMARY, Q2, Q3, Q4 + default_params() / random_params() (rangs TPC-H §2.4)
   main.py          # fet: lliurable; reset -> schema -> load -> queries (--skip-load, --qN-* per paràmetres)
   validate.py      # fet: mateixes dades a SQLite, SQL original de l'enunciat, compara fila a fila
-  benchmark.py     # fet: experiments D1/D4/D6 → docs/benchmark.md + .json (PROFILE db hits, mediana de temps)
-docs/              # disseny.md, benchmark.md/.json, report/build_report.py → CBDE-Lab6-Campderros-Galan.pdf
+  benchmark.py     # fet: experiments D1/D4/D6 → benchmark.md + .json (PROFILE db hits, mediana de temps)
+docs/              # disseny.md, benchmark.md/.json, report/build_report.py → CBDE-Entrega-Lab6.pdf
 ```
 
 ## Model de graf (iteració 1 feta — detall i justificació a `docs/disseny.md`)
@@ -78,7 +78,7 @@ docs/              # disseny.md, benchmark.md/.json, report/build_report.py → 
 
 ## Benchmark (iteració 5 feta)
 - Les dades del contenidor les sobreescriu `main.py` (SF 0,01). Per tornar a mesurar: `load.py --sf 0.1 --reset --summaries`.
-- `python benchmark.py` (~3 min) regenera `docs/benchmark.md`/`.json`; construeix i esborra el model B temporalment.
+- `python benchmark.py` (~3 min) regenera `benchmark.md`/`.json`; construeix i esborra el model B temporalment.
 - La mida dels fitxers del store no és fiable (preassignació per blocs, registres esborrats): calcular l'espai per recompte.
 
 ## Manteniment i PDF (iteració 6 feta)

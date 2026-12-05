@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from queries import QUERIES  # noqa: E402
 
 OUT_HTML = ROOT / "docs" / "report" / "informe.html"
-OUT_PDF = ROOT / "docs" / "CBDE-Lab6-Campderros-Galan.pdf"
+OUT_PDF = ROOT / "CBDE-Entrega-Lab6.pdf"
 BROWSERS = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",

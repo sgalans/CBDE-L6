@@ -12,7 +12,7 @@ Experiments (design decisions of docs/disseny.md):
   D1  PARTSUPP as an edge (model A) vs as a node (model B) for Q2 and Q4
 
 Usage (from src/, after `python load.py --sf 0.1 --reset --summaries`):
-    python benchmark.py                 # writes docs/benchmark.md and docs/benchmark.json
+    python benchmark.py                 # writes benchmark.md (repo root) and docs/benchmark.json
 """
 import argparse
 import json
@@ -27,7 +27,8 @@ from config import get_driver
 from queries import QUERIES, default_params
 from schema import create_schema, drop_index
 
-DOCS = Path(__file__).resolve().parent.parent / "docs"
+ROOT = Path(__file__).resolve().parent.parent
+DOCS = ROOT / "docs"
 
 # ---------------------------------------------------------------- model B: PARTSUPP as a node
 Q1_FORCED_SHIPDATE = QUERIES["Q1"].replace(
@@ -194,7 +195,7 @@ def write_report(results: list[dict], stats: dict, model_b_build_s: float, args)
                          f"{ratio:.2f}× | {leaves} |")
         lines.append("")
     lines += [f"Construcció del model B (PARTSUPP com a node) sobre les dades carregades: {model_b_build_s:.1f} s.", ""]
-    (DOCS / "benchmark.md").write_text("\n".join(lines), encoding="utf-8")
+    (ROOT / "benchmark.md").write_text("\n".join(lines), encoding="utf-8")
 
 
 def main() -> None:
@@ -229,7 +230,7 @@ def main() -> None:
     order = {e.variant + e.query: i for i, e in enumerate(EXPERIMENTS)}
     results.sort(key=lambda r: order[r["variant"] + r["query"]])
     write_report(results, stats, model_b_build_s, args)
-    print(f"Report written to {DOCS / 'benchmark.md'}")
+    print(f"Report written to {ROOT / 'benchmark.md'}")
 
 
 if __name__ == "__main__":
