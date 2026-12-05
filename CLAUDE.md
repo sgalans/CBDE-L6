@@ -89,9 +89,17 @@ docs/              # disseny.md, benchmark.md/.json, report/build_report.py → 
 - Les queries de `queries.py` tenen línies ≤ 62 caràcters perquè hi càpiguen a 2 columnes del PDF.
 
 ## Lliurament (iteració 7 feta)
-- README final en català, pensat per al corrector; descriu el zip, no el repo (PDF i benchmark.md a l'arrel).
-- Zip (el fa l'usuari): PDF, README.md, docker-compose.yml, requirements.txt, .env.example, benchmark.md, src/*.py.
-  NO: .env, .venv, __pycache__, .git, CLAUDE.md, enunciat/teoria, docs/disseny.md, docs/report, benchmark.json.
+- Moodle demana un sol zip (el puja un sol membre) amb només: el PDF de 3 pàgines i el codi de la solució.
+- Zip mínim (el fa l'usuari): `CBDE-Entrega-Lab6.pdf` + `src/` main, config, schema, generate, load, queries,
+  maintenance (.py). Es crea des de l'arrel amb PowerShell (no Git Bash: el seu `tar` és GNU i falla amb `-a`):
+  `tar -a -cf CBDE-Entrega-Lab6.zip CBDE-Entrega-Lab6.pdf src/main.py src/config.py src/schema.py src/generate.py src/load.py src/queries.py src/maintenance.py`
+- La secció 5 del PDF només esmenta els fitxers del zip: si s'hi afegeix o es treu un fitxer, actualitzar-la i regenerar.
+- README en català per al corrector (no va al zip mínim; esmenta `CBDE-Entrega-Lab6.pdf` i `benchmark.md` a l'arrel).
+- L'usuari ha decidit **versionar el zip** (ha tret `*.zip` del `.gitignore`). Tenir-ho en compte:
+  - És una còpia del que ja hi ha: només conté fitxers del repo i es pot regenerar sempre amb la mateixa ordre.
+  - Es pot quedar desfasat: si canvia el PDF o el codi i no es regenera el zip, el repo té dues versions diferents
+    i no queda clar quina és la bona. **Després de tocar el PDF o qualsevol fitxer del zip, regenerar-lo.**
+  - Git no veu què hi ha dins: és binari, no en mostra les diferències i cada versió ocupa tot el seu espai a l'historial.
 - Provat des d'una còpia neta (venv nou, sense .env): main.py, validate.py, maintenance.py, check_connection.py OK.
 - `reset_database` esborra primer relacions i després nodes per lots: el DETACH DELETE per lots exhauria la memòria
   de transacció a SF 0,1 (els 1.000 Supplier cauen en un lot amb ~680.000 relacions).
