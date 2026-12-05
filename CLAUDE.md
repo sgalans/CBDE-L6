@@ -30,8 +30,8 @@ Pràctica de l'assignatura CBDE (UPC). Cal modelar l'esquema **TPC-H** com a gra
 src/
   config.py        # connexió (env vars)
   schema.py        # constraints + índexs (fet: --reset, --show, --text-index)
-  generate.py      # dades de mostra (seed fix, escala configurable)
-  load.py          # inserció en batch amb UNWIND
+  generate.py      # fet: generador TPC-H determinista (regles §4.2.3), forma relacional amb FKs
+  load.py          # fet: --sf, --seed, --reset, --summaries; UNWIND per lots, Order+LineItem junts
   queries.py       # les 4 queries Cypher parametritzades
   main.py          # orquestra: reset -> schema -> load -> queries -> imprimeix resultats
   benchmark.py     # PROFILE/temps per a la justificació quantitativa
@@ -57,6 +57,13 @@ docs/              # font del PDF i figures
 - Q3: `c_mktsegment` 5 valors (~20%); dates al voltant de 1995-03-15.
 - Q4: 1 any d'`o_orderdate` sobre ~7 anys (~15%); condició `c_nationkey = s_nationkey` = mateix node `Nation`.
 - Cardinalitats: LineItem 6M, Order 1.5M, PartSupp 800K, Part 200K, Customer 150K, Supplier 10K, Nation 25, Region 5.
+
+## Dades (iteració 3 feta)
+- `python load.py --sf 0.01 --reset --summaries` → 60.271 LineItem, 15.000 Order, 3.779 ShipDaySummary (~15 s).
+- Velocitat de càrrega ~5.000 LineItem/s → SF 0.1 ≈ 2 min, SF 1 ≈ 20 min (pensar-hi per a la iteració 5).
+- Integritat comprovada: cap PARTSUPP duplicat, tota línia té la seva parella (part, proveïdor) a `SUPPLIED_BY`,
+  1/3 dels clients sense comandes, 4 grups a la Q1.
+- `generate.py` retorna files relacionals (amb FKs) perquè la iteració 4 pugui carregar el mateix a SQLite.
 
 ## Convencions
 - Queries sempre parametritzades (`$date`, `$region`...), mai concatenant strings.
