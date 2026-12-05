@@ -63,9 +63,11 @@ def drop_index(driver: Driver, name: str) -> None:
 
 def reset_database(driver: Driver) -> None:
     """Deletes all data, constraints and indexes (except Neo4j's built-in lookup indexes)."""
-    driver.execute_query(
-        "MATCH (n) CALL (n) { DETACH DELETE n } IN TRANSACTIONS OF 10000 ROWS"
-    )
+    # CALL ... IN TRANSACTIONS needs an implicit (auto-commit) transaction: session.run, not execute_query.
+    with driver.session() as session:
+        session.run(
+            "MATCH (n) CALL (n) { DETACH DELETE n } IN TRANSACTIONS OF 10000 ROWS"
+        ).consume()
     for rec in driver.execute_query("SHOW CONSTRAINTS YIELD name").records:
         driver.execute_query(f"DROP CONSTRAINT {rec['name']} IF EXISTS")
     for rec in driver.execute_query(

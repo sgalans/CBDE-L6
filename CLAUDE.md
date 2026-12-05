@@ -32,8 +32,9 @@ src/
   schema.py        # constraints + índexs (fet: --reset, --show, --text-index)
   generate.py      # fet: generador TPC-H determinista (regles §4.2.3), forma relacional amb FKs
   load.py          # fet: --sf, --seed, --reset, --summaries; UNWIND per lots, Order+LineItem junts
-  queries.py       # les 4 queries Cypher parametritzades
-  main.py          # orquestra: reset -> schema -> load -> queries -> imprimeix resultats
+  queries.py       # fet: Q1, Q1_SUMMARY, Q2, Q3, Q4 + default_params() / random_params() (rangs TPC-H §2.4)
+  main.py          # fet: lliurable; reset -> schema -> load -> queries (--skip-load, --qN-* per paràmetres)
+  validate.py      # fet: mateixes dades a SQLite, SQL original de l'enunciat, compara fila a fila
   benchmark.py     # PROFILE/temps per a la justificació quantitativa
 docs/              # font del PDF i figures
 ```
@@ -64,6 +65,14 @@ docs/              # font del PDF i figures
 - Integritat comprovada: cap PARTSUPP duplicat, tota línia té la seva parella (part, proveïdor) a `SUPPLIED_BY`,
   1/3 dels clients sense comandes, 4 grups a la Q1.
 - `generate.py` retorna files relacionals (amb FKs) perquè la iteració 4 pugui carregar el mateix a SQLite.
+
+## Queries (iteració 4 feta)
+- `python validate.py --sf 0.01 --runs 10`: totes 5 coincideixen amb l'SQL (11 jocs de paràmetres cadascuna);
+  comprovat que el validador detecta queries trencades. Cal haver carregat abans la mateixa SF/seed amb --summaries.
+- Q2: subquery correlacionada → una passada (`min` + `collect` per part, `UNWIND`, filtre al mínim).
+- Q3: s'agrupa pel node `o` (orderkey, orderdate, shippriority en depenen funcionalment).
+- Q4: `c_nationkey = s_nationkey` = mateixa variable `n` als dos extrems del patró.
+- Els temps de `main.py` inclouen planificació en fred: no són vàlids per al PDF (iteració 5 amb warm-up).
 
 ## Convencions
 - Queries sempre parametritzades (`$date`, `$region`...), mai concatenant strings.

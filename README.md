@@ -17,3 +17,11 @@ cd src
 ../.venv/Scripts/python schema.py --show                        # constraints and indexes
 ../.venv/Scripts/python load.py --sf 0.01 --reset --summaries   # TPC-H SF=0.01 (~60K lineitems, ~15 s)
 ```
+
+## Run the queries
+```bash
+cd src
+../.venv/Scripts/python main.py                     # reset + load SF=0.01 + run Q1-Q4 (the deliverable)
+../.venv/Scripts/python main.py --skip-load --q2-region ASIA --q4-date 1995-01-01   # custom parameters
+../.venv/Scripts/python validate.py --sf 0.01       # compare every query with the original SQL on SQLite
+```
