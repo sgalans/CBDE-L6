@@ -29,7 +29,7 @@ Pràctica de l'assignatura CBDE (UPC). Cal modelar l'esquema **TPC-H** com a gra
 ```
 src/
   config.py        # connexió (env vars)
-  schema.py        # constraints + índexs
+  schema.py        # constraints + índexs (fet: --reset, --show, --text-index)
   generate.py      # dades de mostra (seed fix, escala configurable)
   load.py          # inserció en batch amb UNWIND
   queries.py       # les 4 queries Cypher parametritzades
@@ -47,6 +47,7 @@ docs/              # font del PDF i figures
   LineItem no té `orderkey` (identitat = comanda pare + `linenumber`). Dates com a `date`, decimals com a `float`.
 - Índexs: UNIQUE a les PK simples; RANGE a `Part.size`, `Customer.mktsegment`, `Order.orderdate` (a validar).
   Sense índex a `LineItem.shipdate` (Q1 ~97 % selectivitat) ni a `Region.name` (5 nodes).
+- Composite UNIQUE sí funciona a Community (usat per `ShipDaySummary(shipdate, returnflag, linestatus)`).
 - Oberts / a mesurar a la iteració 5: PARTSUPP aresta vs node (Q4), índex TEXT per `ENDS WITH` (Q2),
   pre-agregació opcional `ShipDaySummary` per a la Q1 (D6).
 
