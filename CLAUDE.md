@@ -1,0 +1,61 @@
+# CLAUDE.md — CBDE Lab 6: Graph Databases (Neo4j + TPC-H)
+
+## Context
+Pràctica de l'assignatura CBDE (UPC). Cal modelar l'esquema **TPC-H** com a graf a **Neo4j** perquè 4 queries
+(TPC-H Q1, Q2, Q3, Q5 adaptades) siguin òptimes, i justificar-ho quantitativament.
+
+- Enunciat: `CBDE lab 6.md` (original: `CBDE lab 6.pdf`)
+- Teoria: `11-GraphDatabases.md` (original: `11-GraphDatabases.pdf`)
+- La carpeta es diu `CBDE-L5` però el remot és `sgalans/CBDE-L6`: és el Lab 6.
+- Idioma de treball amb l'usuari: **català**. El codi i els identificadors, en anglès.
+
+## Lliurables (zip a Moodle)
+1. **PDF de ~3 pàgines** amb noms de l'equip: estructura del graf (nodes, arestes, propietats), justificació
+   **quantitativa** de cada decisió (rendiment, mantenibilitat, no-redundància), índexs, i les 4 queries en Cypher.
+2. **Programa** (Python) que: crea esquema (constraints/índexs), insereix dades de mostra coherents amb el
+   disseny, i executa les 4 queries amb paràmetres.
+
+## Stack
+- Python 3.12 + driver oficial `neo4j` (`pip install neo4j`).
+- Neo4j 5.x: Neo4j Desktop o Docker (`docker run -p7474:7474 -p7687:7687 -e NEO4J_AUTH=neo4j/password neo4j:5`).
+- Connexió per variables d'entorn `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` (mai credencials al codi).
+- Sintaxi Cypher de Neo4j 5 (`CREATE CONSTRAINT ... FOR ... REQUIRE`, `CREATE INDEX ... FOR ... ON`).
+  No usar la sintaxi antiga `ON ... ASSERT` de les transparències.
+
+## Estructura prevista
+```
+src/
+  config.py        # connexió (env vars)
+  schema.py        # constraints + índexs
+  generate.py      # dades de mostra (seed fix, escala configurable)
+  load.py          # inserció en batch amb UNWIND
+  queries.py       # les 4 queries Cypher parametritzades
+  main.py          # orquestra: reset -> schema -> load -> queries -> imprimeix resultats
+  benchmark.py     # PROFILE/temps per a la justificació quantitativa
+docs/              # font del PDF i figures
+```
+
+## Model de graf (proposta inicial, a validar a la iteració 1)
+- Nodes: `Region`, `Nation`, `Supplier`, `Customer`, `Part`, `Order`, `LineItem`.
+- Arestes: `(Nation)-[:IN_REGION]->(Region)`, `(Supplier)-[:IN_NATION]->(Nation)`,
+  `(Customer)-[:IN_NATION]->(Nation)`, `(Customer)-[:PLACED]->(Order)`, `(Order)-[:CONTAINS]->(LineItem)`,
+  `(LineItem)-[:SUPPLIED_BY]->(Supplier)`, `(LineItem)-[:OF_PART]->(Part)`,
+  `(Part)-[:SUPPLIED_BY {supplycost, availqty, comment}]->(Supplier)` ← PARTSUPP com a relació amb propietats.
+- Les claus foranes NO es guarden com a propietats: són arestes. Les dates com a tipus `date` de Cypher.
+- Decisions obertes a justificar: PARTSUPP aresta vs node; desnormalitzar el sufix de `p_type` per a Q2
+  (`LIKE '%TYPE'` → `ENDS WITH` no pot usar un índex de rang); índexs útils vs inútils segons selectivitat.
+
+## Selectivitats TPC-H a tenir presents (SF=1)
+- Q1: `l_shipdate <= '1998-12-01' - 60..120 dies` → ~95–98% de LineItem; un índex sobre `shipdate` gairebé no ajuda.
+- Q2: `p_size` 50 valors (~2%), `p_type` sufix 5 valors; 5 regions → 1/5 dels suppliers.
+- Q3: `c_mktsegment` 5 valors (~20%); dates al voltant de 1995-03-15.
+- Q4: 1 any d'`o_orderdate` sobre ~7 anys (~15%); condició `c_nationkey = s_nationkey` = mateix node `Nation`.
+- Cardinalitats: LineItem 6M, Order 1.5M, PartSupp 800K, Part 200K, Customer 150K, Supplier 10K, Nation 25, Region 5.
+
+## Convencions
+- Queries sempre parametritzades (`$date`, `$region`...), mai concatenant strings.
+- Inserció per lots amb `UNWIND $rows AS r` i `MERGE`/`CREATE` sobre claus amb constraint d'unicitat.
+- Generador determinista (seed fix) amb distribucions semblants a TPC-H perquè les queries retornin files.
+- Validar resultats: es poden carregar les mateixes dades a SQLite i comparar amb les queries SQL originals.
+- Per a la justificació, usar `PROFILE` (db hits, files) i temps mesurats; posar xifres reals al PDF.
+- Commits només quan l'usuari ho demani.
