@@ -18,8 +18,10 @@ RETURN l.returnflag AS l_returnflag,
        l.linestatus AS l_linestatus,
        sum(l.quantity) AS sum_qty,
        sum(l.extendedprice) AS sum_base_price,
-       sum(l.extendedprice * (1 - l.discount)) AS sum_disc_price,
-       sum(l.extendedprice * (1 - l.discount) * (1 + l.tax)) AS sum_charge,
+       sum(l.extendedprice * (1 - l.discount))
+         AS sum_disc_price,
+       sum(l.extendedprice * (1 - l.discount) * (1 + l.tax))
+         AS sum_charge,
        avg(l.quantity) AS avg_qty,
        avg(l.extendedprice) AS avg_price,
        avg(l.discount) AS avg_disc,
@@ -32,11 +34,16 @@ ORDER BY l_returnflag, l_linestatus
 Q1_SUMMARY = """
 MATCH (d:ShipDaySummary)
 WHERE d.shipdate <= $date
-WITH d.returnflag AS l_returnflag, d.linestatus AS l_linestatus,
-     sum(d.sumQty) AS sum_qty, sum(d.sumBasePrice) AS sum_base_price,
-     sum(d.sumDiscPrice) AS sum_disc_price, sum(d.sumCharge) AS sum_charge,
-     sum(d.sumDisc) AS sum_disc, sum(d.count) AS count_order
-RETURN l_returnflag, l_linestatus, sum_qty, sum_base_price, sum_disc_price, sum_charge,
+WITH d.returnflag AS l_returnflag,
+     d.linestatus AS l_linestatus,
+     sum(d.sumQty) AS sum_qty,
+     sum(d.sumBasePrice) AS sum_base_price,
+     sum(d.sumDiscPrice) AS sum_disc_price,
+     sum(d.sumCharge) AS sum_charge,
+     sum(d.sumDisc) AS sum_disc,
+     sum(d.count) AS count_order
+RETURN l_returnflag, l_linestatus, sum_qty, sum_base_price,
+       sum_disc_price, sum_charge,
        sum_qty / count_order AS avg_qty,
        sum_base_price / count_order AS avg_price,
        sum_disc / count_order AS avg_disc,
@@ -50,13 +57,18 @@ ORDER BY l_returnflag, l_linestatus
 Q2 = """
 MATCH (p:Part)
 WHERE p.size = $size AND p.type ENDS WITH $type
-MATCH (p)-[ps:SUPPLIED_BY]->(s:Supplier)-[:IN_NATION]->(n:Nation)-[:IN_REGION]->(:Region {name: $region})
-WITH p, min(ps.supplycost) AS min_cost, collect({cost: ps.supplycost, s: s, n: n}) AS offers
+MATCH (p)-[ps:SUPPLIED_BY]->(s:Supplier)
+      -[:IN_NATION]->(n:Nation)
+      -[:IN_REGION]->(:Region {name: $region})
+WITH p, min(ps.supplycost) AS min_cost,
+     collect({cost: ps.supplycost, s: s, n: n}) AS offers
 UNWIND offers AS offer
 WITH p, offer WHERE offer.cost = min_cost
 WITH p, offer.s AS s, offer.n AS n
-RETURN s.acctbal AS s_acctbal, s.name AS s_name, n.name AS n_name, p.partkey AS p_partkey,
-       p.mfgr AS p_mfgr, s.address AS s_address, s.phone AS s_phone, s.comment AS s_comment
+RETURN s.acctbal AS s_acctbal, s.name AS s_name,
+       n.name AS n_name, p.partkey AS p_partkey,
+       p.mfgr AS p_mfgr, s.address AS s_address,
+       s.phone AS s_phone, s.comment AS s_comment
 ORDER BY s_acctbal DESC, n_name, s_name, p_partkey
 """
 
@@ -64,22 +76,29 @@ ORDER BY s_acctbal DESC, n_name, s_name, p_partkey
 # by date while traversing, then the lineitems. Grouping by the order node is the same as grouping by
 # (orderkey, orderdate, shippriority), since those are functionally dependent on the order.
 Q3 = """
-MATCH (c:Customer {mktsegment: $segment})-[:PLACED]->(o:Order)
+MATCH (c:Customer {mktsegment: $segment})
+      -[:PLACED]->(o:Order)
 WHERE o.orderdate < $date1
 MATCH (o)-[:CONTAINS]->(l:LineItem)
 WHERE l.shipdate > $date2
 WITH o, sum(l.extendedprice * (1 - l.discount)) AS revenue
-RETURN o.orderkey AS l_orderkey, revenue, o.orderdate AS o_orderdate, o.shippriority AS o_shippriority
+RETURN o.orderkey AS l_orderkey, revenue,
+       o.orderdate AS o_orderdate,
+       o.shippriority AS o_shippriority
 ORDER BY revenue DESC, o_orderdate
 """
 
 # Q4 — Local supplier volume (TPC-H Q5). Enters through the region (5 nations). The join condition
 # c_nationkey = s_nationkey becomes the SAME node n at both ends of the pattern (D3).
 Q4 = """
-MATCH (:Region {name: $region})<-[:IN_REGION]-(n:Nation)<-[:IN_NATION]-(:Customer)-[:PLACED]->(o:Order)
-WHERE o.orderdate >= $date AND o.orderdate < $date + duration('P1Y')
-MATCH (o)-[:CONTAINS]->(l:LineItem)-[:FROM_SUPPLIER]->(:Supplier)-[:IN_NATION]->(n)
-RETURN n.name AS n_name, sum(l.extendedprice * (1 - l.discount)) AS revenue
+MATCH (:Region {name: $region})<-[:IN_REGION]-(n:Nation)
+      <-[:IN_NATION]-(:Customer)-[:PLACED]->(o:Order)
+WHERE o.orderdate >= $date
+  AND o.orderdate < $date + duration('P1Y')
+MATCH (o)-[:CONTAINS]->(l:LineItem)
+      -[:FROM_SUPPLIER]->(:Supplier)-[:IN_NATION]->(n)
+RETURN n.name AS n_name,
+       sum(l.extendedprice * (1 - l.discount)) AS revenue
 ORDER BY revenue DESC
 """
 

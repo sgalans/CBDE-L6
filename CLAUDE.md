@@ -7,7 +7,8 @@ Pràctica de l'assignatura CBDE (UPC). Cal modelar l'esquema **TPC-H** com a gra
 - Enunciat: `CBDE lab 6.md` (original: `CBDE lab 6.pdf`)
 - Teoria: `11-GraphDatabases.md` (original: `11-GraphDatabases.pdf`)
 - La carpeta es diu `CBDE-L5` però el remot és `sgalans/CBDE-L6`: és el Lab 6.
-- Idioma de treball amb l'usuari: **català**. El codi i els identificadors, en anglès.
+- Idioma de treball amb l'usuari: **català**. El codi i els identificadors, en anglès. El PDF, en català.
+- Equip (ha de sortir al PDF): **Anna Campderrós Gallardo** i **Sergi Galán Soler**.
 
 ## Lliurables (zip a Moodle)
 1. **PDF de ~3 pàgines** amb noms de l'equip: estructura del graf (nodes, arestes, propietats), justificació
@@ -36,7 +37,7 @@ src/
   main.py          # fet: lliurable; reset -> schema -> load -> queries (--skip-load, --qN-* per paràmetres)
   validate.py      # fet: mateixes dades a SQLite, SQL original de l'enunciat, compara fila a fila
   benchmark.py     # fet: experiments D1/D4/D6 → docs/benchmark.md + .json (PROFILE db hits, mediana de temps)
-docs/              # font del PDF i figures
+docs/              # disseny.md, benchmark.md/.json, report/build_report.py → CBDE-Lab6-Campderros-Galan.pdf
 ```
 
 ## Model de graf (iteració 1 feta — detall i justificació a `docs/disseny.md`)
@@ -79,6 +80,13 @@ docs/              # font del PDF i figures
 - Dades actuals al contenidor: SF 0,1 seed 42 amb summaries (càrrega ~2 min). `validate.py --sf 0.1` OK.
 - `python benchmark.py` (~3 min) regenera `docs/benchmark.md`/`.json`; construeix i esborra el model B temporalment.
 - La mida dels fitxers del store no és fiable (preassignació per blocs, registres esborrats): calcular l'espai per recompte.
+
+## Manteniment i PDF (iteració 6 feta)
+- `src/maintenance.py`: `add_lineitem` / `remove_lineitem` actualitzen el `ShipDaySummary` (MERGE, ±delta) en la mateixa
+  transacció; un resum buit s'esborra; rebutja parelles (part, proveïdor) que no són PARTSUPP. Demo: `python maintenance.py`.
+- PDF: `.venv/Scripts/python docs/report/build_report.py` (Chrome headless). Agafa el Cypher de `queries.py` i les xifres de
+  `docs/benchmark.json`: si canvia una query o es repeteix el benchmark, regenerar el PDF. Ha de quedar en ≤ 3 pàgines.
+- Les queries de `queries.py` tenen línies ≤ 62 caràcters perquè hi càpiguen a 2 columnes del PDF.
 
 ## Convencions
 - Queries sempre parametritzades (`$date`, `$region`...), mai concatenant strings.

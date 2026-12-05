@@ -1,0 +1,201 @@
+<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><title>CBDE Lab 6</title><style>
+@page { size: A4; margin: 13mm 14mm 13mm 14mm; }
+body { text-rendering: geometricPrecision; font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: 8.7pt; line-height: 1.32; color: #111; }
+h1 { font-size: 14pt; margin: 0; }
+.sub { margin: 1px 0 0; font-size: 9.5pt; }
+.authors { margin: 2px 0 6px; font-weight: 600; }
+h2 { break-after: avoid; font-size: 10.5pt; margin: 8px 0 3px; border-bottom: 1px solid #999; padding-bottom: 1px; }
+h3 { break-after: avoid; font-size: 9pt; margin: 6px 0 2px; }
+p { margin: 2px 0 4px; text-align: justify; }
+ul { margin: 2px 0 4px; padding-left: 16px; } li { margin: 1px 0; text-align: justify; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 8pt; }
+pre { font-family: Consolas, "Courier New", monospace; font-size: 7.4pt; line-height: 1.22; margin: 2px 0 5px;
+      background: #f5f5f5; border-left: 3px solid #999; padding: 3px 5px; white-space: pre; }
+table { border-collapse: collapse; width: 100%; margin: 3px 0 5px; font-size: 8pt; }
+th, td { border: 1px solid #bbb; padding: 1.5px 4px; vertical-align: top; text-align: left; }
+th { background: #eee; } td:nth-child(n+2):not(:last-child) { white-space: nowrap; }
+.diagram { width: 100%; height: auto; margin: 2px 0; }
+.node { fill: #e8f0fb; stroke: #1f4e8c; stroke-width: 1.3; } .derived { fill: #fff6e0; stroke: #b07800; stroke-dasharray: 4 3; }
+.nl { font: 600 11.5px "Segoe UI", Arial, sans-serif; text-anchor: middle; } .small { font-size: 10px; }
+.el { font: 9.5px Consolas, monospace; text-anchor: middle; fill: #333; }
+.cols { column-count: 2; column-gap: 14px; } .q { break-inside: avoid; } .q h3 { margin-top: 3px; }
+.note { font-size: 7.8pt; color: #333; }
+</style></head><body>
+<h1>CBDE — Pràctica 6: bases de dades en graf (Neo4j)</h1>
+<div class="sub">Disseny del benchmark TPC-H com a graf, justificació quantitativa i consultes en Cypher</div>
+<div class="authors">Anna Campderrós Gallardo · Sergi Galán Soler</div>
+
+<h2>1. Estructura de la base de dades</h2>
+<svg viewBox="0 0 730 200" xmlns="http://www.w3.org/2000/svg" class="diagram"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs><line x1="161.0" y1="40.0" x2="124.0" y2="40.0" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/><text x="142.5" y="31.0" class="el">IN_REGION</text><line x1="311.0" y1="40.0" x2="269.0" y2="40.0" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/><text x="290.0" y="31.0" class="el">IN_NATION</text><line x1="215.0" y1="131.0" x2="215.0" y2="59.0" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/><text x="251.0" y="95.0" class="el">IN_NATION</text><line x1="606.0" y1="40.0" x2="419.0" y2="40.0" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/><text x="512.5" y="34.0" class="el">SUPPLIED_BY</text><line x1="269.0" y1="150.0" x2="386.0" y2="150.0" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/><text x="327.5" y="144.0" class="el">PLACED</text><line x1="494.0" y1="150.0" x2="606.0" y2="150.0" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/><text x="550.0" y="144.0" class="el">CONTAINS</text><line x1="622.9" y1="136.2" x2="402.1" y2="53.8" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/><text x="542.5" y="109.0" class="el">FROM_SUPPLIER</text><line x1="660.0" y1="131.0" x2="660.0" y2="59.0" stroke="#333" stroke-width="1.2" marker-end="url(#a)"/><text x="690.0" y="95.0" class="el">OF_PART</text><ellipse cx="70" cy="40" rx="54" ry="19" class="node"/><text x="70" y="44" class="nl">Region</text><ellipse cx="215" cy="40" rx="54" ry="19" class="node"/><text x="215" y="44" class="nl">Nation</text><ellipse cx="365" cy="40" rx="54" ry="19" class="node"/><text x="365" y="44" class="nl">Supplier</text><ellipse cx="660" cy="40" rx="54" ry="19" class="node"/><text x="660" y="44" class="nl">Part</text><ellipse cx="215" cy="150" rx="54" ry="19" class="node"/><text x="215" y="154" class="nl">Customer</text><ellipse cx="440" cy="150" rx="54" ry="19" class="node"/><text x="440" y="154" class="nl">Order</text><ellipse cx="660" cy="150" rx="54" ry="19" class="node"/><text x="660" y="154" class="nl">LineItem</text><text x="512" y="54" class="el">{supplycost, availqty, comment}</text><ellipse cx="70" cy="150" rx="54" ry="19" class="node derived"/><text x="70" y="147" class="nl small">ShipDay</text><text x="70" y="158" class="nl small">Summary</text><text x="70" y="184" class="el">derivat (Q1),</text><text x="70" y="196" class="el">sense arestes</text></svg>
+<table>
+<tr><th>Element</th><th>Propietats</th></tr>
+<tr><td><code>Region</code> · <code>Nation</code></td><td><code>regionkey, name, comment</code> · <code>nationkey, name, comment</code></td></tr>
+<tr><td><code>Supplier</code></td><td><code>suppkey, name, address, phone, acctbal, comment</code></td></tr>
+<tr><td><code>Customer</code></td><td><code>custkey, name, address, phone, acctbal, mktsegment, comment</code></td></tr>
+<tr><td><code>Part</code></td><td><code>partkey, name, mfgr, brand, type, size, container, retailprice, comment</code></td></tr>
+<tr><td><code>Order</code></td><td><code>orderkey, orderstatus, totalprice, orderdate, orderpriority, clerk, shippriority, comment</code></td></tr>
+<tr><td><code>LineItem</code></td><td><code>linenumber, quantity, extendedprice, discount, tax, returnflag, linestatus, shipdate, commitdate, receiptdate, shipinstruct, shipmode, comment</code></td></tr>
+<tr><td><code>[:SUPPLIED_BY]</code> (Part→Supplier)</td><td><code>supplycost, availqty, comment</code> (és la taula PARTSUPP)</td></tr>
+<tr><td><code>ShipDaySummary</code> (derivat)</td><td><code>shipdate, returnflag, linestatus, sumQty, sumBasePrice, sumDiscPrice, sumCharge, sumDisc, count</code></td></tr>
+</table>
+<p>Cada clau forana de l'esquema relacional és una aresta i <b>no es guarda com a propietat</b>. Les claus primàries sí que es guarden:
+són l'identificador extern i, amb una <i>constraint</i> <code>UNIQUE</code>, permeten carregar i mantenir les dades per cerca indexada.
+<code>LineItem</code> no té clau pròpia: la seva identitat és (comanda pare, <code>linenumber</code>). Les dates són del tipus <code>date</code>
+de Cypher i els decimals, <code>float</code>. L'única dada redundant és <code>ShipDaySummary</code>, una pre-agregació controlada (D5).</p>
+
+<h2>2. Justificació del disseny</h2>
+<p>Les decisions es van prendre amb les cardinalitats de TPC-H a SF&nbsp;1 (6&nbsp;M línies, 1,5&nbsp;M comandes, 800.000 PARTSUPP) i la
+selectivitat dels paràmetres de l'especificació (§2.4). Després es van <b>mesurar</b> a Neo4j 5.26 Community amb dades generades
+seguint les regles de TPC-H a SF&nbsp;0,1 (790.255 nodes, 2.047.258 relacions,
+600.411 línies): <i>db hits</i> de <code>PROFILE</code> i mediana de 5 execucions amb la memòria cau calenta.
+Les 4 consultes s'han validat fila a fila contra l'SQL original executat a SQLite sobre les mateixes dades.</p>
+
+<h3>D1. PARTSUPP com a aresta amb propietats, no com a node</h3>
+<p>És una relació N:M amb atributs propis: el cas exacte que el <i>property graph</i> resol amb una aresta. La línia de comanda
+s'enllaça directament amb el proveïdor (<code>FROM_SUPPLIER</code>) i amb la peça (<code>OF_PART</code>, perquè no es perdi
+<code>l_partkey</code>). Amb PARTSUPP com a node, la Q4 hauria de fer un salt extra (línia → PartSupp → proveïdor) per a cada línia
+candidata: mesurat, <b>2,1× db hits i 1,67× de temps</b>
+(Q2: 1,7× db hits). El cost és d'espai: a SF&nbsp;1, 20,5&nbsp;M relacions en lloc de 15,3&nbsp;M
+(~+170&nbsp;MB a 34&nbsp;B per registre) i una relació més per cada línia inserida. Prioritzem el rendiment de les consultes.</p>
+
+<h3>D2. LineItem com a node · D3. Region i Nation com a nodes</h3>
+<p>Una línia referencia tres entitats (comanda, peça, proveïdor): seria una <b>hiperaresta</b>, que el model de Neo4j no admet, i per
+això es reïfica en un node. Region i Nation són petites (5 i 25), però són el <b>punt d'entrada</b> de la Q2 i la Q4:
+1 regió → 5 nacions → els seus clients i proveïdors. Si es desnormalitzessin, el nom es repetiria a 160.000 nodes que caldria filtrar.
+A la Q4, la condició <code>c_nationkey = s_nationkey</code> es converteix en la <b>mateixa variable <code>n</code></b> als dos extrems
+del patró: una comparació d'identitat, sense <i>join</i>. Nation és un node dens (~6.400 relacions a SF&nbsp;1), però Neo4j agrupa
+per tipus i direcció les relacions dels nodes densos, i per això expandir <code>IN_NATION</code> no recorre les altres.</p>
+
+<h3>D4. Índexs: només els que es paguen</h3>
+<ul>
+<li><b>UNIQUE a les claus primàries</b> (6): necessaris per carregar i mantenir les dades. Sense ells, cada aresta creada faria un
+<i>label scan</i>; a més, garanteixen la integritat de les claus.</li>
+<li><b><code>Part.size</code></b> (Q2, selectivitat del 2&nbsp;%): 8,0× menys db hits i
+2,6× més ràpida. <b><code>Customer.mktsegment</code></b> (Q3, 20&nbsp;%): només
+−10&nbsp;% db hits, perquè la feina està a recórrer comandes i línies; es manté perquè
+Customer gairebé no canvia.</li>
+<li><b>Descartats després de mesurar.</b> <code>Order.orderdate</code>: el planificador comença la Q3 per <code>orderdate &lt; D</code>,
+que deixa passar el ~48&nbsp;% de les comandes, i fa 3,15× db hits i
+2,0× de temps; a la Q4 fa 1,44× db hits sense
+guanyar temps (±3&nbsp;% amb 8 jocs de paràmetres). Índex TEXT a <code>Part.type</code> (admet el <code>ENDS WITH</code> del
+<code>LIKE '%TYPE'</code>): el planificador el prefereix al de <code>size</code> i fa 2,8× db hits.
+<code>LineItem.shipdate</code>: la Q1 n'agafa el ~97&nbsp;%, i amb l'índex forçat és un
+5&nbsp;% més lenta que el recorregut seqüencial.
+<code>Region.name</code>: 5 nodes, no cal. Un índex té cost de manteniment i, si filtra poc, pot fer <b>empitjorar</b> les consultes.</li>
+</ul>
+
+<h3>D5. Pre-agregació per a la Q1 (<code>ShipDaySummary</code>)</h3>
+<p>La Q1 llegeix el ~97&nbsp;% de les línies: cap índex ni cap camí del graf la pot accelerar. Hi afegim un node derivat per cada
+(<code>shipdate</code>, <code>returnflag</code>, <code>linestatus</code>) amb les sumes i el recompte, i les mitjanes es calculen
+exactament com a suma/recompte. Hi ha 3.814 nodes (0,6&nbsp;% de les línies a SF&nbsp;0,1) i
+<b>la seva mida no depèn de l'escala</b> (≤ 4 grups × ~2.500 dies), de manera que el guany creix amb SF. Mesurat:
+<b>127× menys db hits i 118× més ràpida</b>
+(1.973 → 16,7&nbsp;ms). El preu és redundància controlada: inserir o esborrar una línia actualitza
+<b>un sol</b> resum en O(1), dins la mateixa transacció (<code>MERGE</code> per la clau composta <code>UNIQUE</code>; implementat a
+<code>maintenance.py</code>). Les escriptures concurrents del mateix dia competeixen pel mateix node.</p>
+
+<table>
+<tr><th>Experiment (SF 0,1): triat <i>vs</i> alternativa</th><th>db hits</th><th>Ràtio</th><th>Temps (ms)</th><th>Ràtio</th><th>Decisió</th></tr>
+<tr><td>Q1: resums <i>vs</i> recorregut de LineItem</td><td>37.421 / 4.752.067</td><td>126,99×</td><td>16,7 / 1.973,0</td><td>118,14×</td><td>Resums (D5)</td></tr><tr><td>Q1: recorregut <i>vs</i> índex <code>shipdate</code> forçat</td><td>4.752.067 / 4.143.119</td><td>0,87×</td><td>1.973,0 / 2.072,9</td><td>1,05×</td><td>Sense índex</td></tr><tr><td>Q2: índex <code>size</code> <i>vs</i> cap índex</td><td>5.035 / 40.509</td><td>8,05×</td><td>7,8 / 19,9</td><td>2,55×</td><td>Índex</td></tr><tr><td>Q2: <code>size</code> <i>vs</i> + TEXT <code>type</code></td><td>5.035 / 14.117</td><td>2,80×</td><td>7,8 / 12,5</td><td>1,60×</td><td>Sense TEXT</td></tr><tr><td>Q2: PARTSUPP aresta <i>vs</i> node</td><td>5.035 / 8.527</td><td>1,69×</td><td>7,8 / 8,0</td><td>1,03×</td><td>Aresta (D1)</td></tr><tr><td>Q3: <code>mktsegment</code> <i>vs</i> cap índex</td><td>239.361 / 266.348</td><td>1,11×</td><td>139,7 / 144,8</td><td>1,04×</td><td>Índex</td></tr><tr><td>Q3: base <i>vs</i> + índex <code>orderdate</code></td><td>239.361 / 752.997</td><td>3,15×</td><td>139,7 / 279,1</td><td>2,00×</td><td>Sense índex</td></tr><tr><td>Q4: base <i>vs</i> + índex <code>orderdate</code></td><td>227.130 / 325.993</td><td>1,44×</td><td>73,9 / 70,0</td><td>0,95×</td><td>Sense índex</td></tr><tr><td>Q4: PARTSUPP aresta <i>vs</i> node</td><td>227.130 / 480.249</td><td>2,11×</td><td>73,9 / 123,4</td><td>1,67×</td><td>Aresta (D1)</td></tr>
+</table>
+<p class="note"><b>Alternatives descartades:</b> nodes de temps (<code>Day</code>/<code>Year</code>), que no redueixen la Q1 i a la Q3
+equivalen a un índex amb 1,5&nbsp;M arestes més; el segment de mercat com a node (5 nodes densos, 150.000 arestes, equivalent a l'índex);
+una propietat <code>material</code> derivada de <code>p_type</code> (redundant, i com a molt passaria de 4.000 a 800 lectures).</p>
+
+<h2>3. Consultes en Cypher</h2>
+<p>Totes tenen paràmetres (<code>$date</code>, <code>$region</code>…) i les columnes retornades tenen els mateixos noms que a l'SQL.
+La subconsulta correlacionada de la Q2 es resol en <b>una sola passada</b>: per cada peça s'agrupen les ofertes de la regió, es calcula
+el mínim i es filtren les ofertes amb aquest cost. A la Q3 s'agrupa pel node comanda, perquè <code>orderdate</code> i
+<code>shippriority</code> en depenen funcionalment.</p>
+<div class="cols">
+<div class="q"><h3>Q1</h3><pre>MATCH (l:LineItem)
+WHERE l.shipdate &lt;= $date
+RETURN l.returnflag AS l_returnflag,
+       l.linestatus AS l_linestatus,
+       sum(l.quantity) AS sum_qty,
+       sum(l.extendedprice) AS sum_base_price,
+       sum(l.extendedprice * (1 - l.discount))
+         AS sum_disc_price,
+       sum(l.extendedprice * (1 - l.discount) * (1 + l.tax))
+         AS sum_charge,
+       avg(l.quantity) AS avg_qty,
+       avg(l.extendedprice) AS avg_price,
+       avg(l.discount) AS avg_disc,
+       count(*) AS count_order
+ORDER BY l_returnflag, l_linestatus</pre></div>
+<div class="q"><h3>Q1 sobre els resums (D5)</h3><pre>MATCH (d:ShipDaySummary)
+WHERE d.shipdate &lt;= $date
+WITH d.returnflag AS l_returnflag,
+     d.linestatus AS l_linestatus,
+     sum(d.sumQty) AS sum_qty,
+     sum(d.sumBasePrice) AS sum_base_price,
+     sum(d.sumDiscPrice) AS sum_disc_price,
+     sum(d.sumCharge) AS sum_charge,
+     sum(d.sumDisc) AS sum_disc,
+     sum(d.count) AS count_order
+RETURN l_returnflag, l_linestatus, sum_qty, sum_base_price,
+       sum_disc_price, sum_charge,
+       sum_qty / count_order AS avg_qty,
+       sum_base_price / count_order AS avg_price,
+       sum_disc / count_order AS avg_disc,
+       count_order
+ORDER BY l_returnflag, l_linestatus</pre></div>
+<div class="q"><h3>Q2</h3><pre>MATCH (p:Part)
+WHERE p.size = $size AND p.type ENDS WITH $type
+MATCH (p)-[ps:SUPPLIED_BY]-&gt;(s:Supplier)
+      -[:IN_NATION]-&gt;(n:Nation)
+      -[:IN_REGION]-&gt;(:Region {name: $region})
+WITH p, min(ps.supplycost) AS min_cost,
+     collect({cost: ps.supplycost, s: s, n: n}) AS offers
+UNWIND offers AS offer
+WITH p, offer WHERE offer.cost = min_cost
+WITH p, offer.s AS s, offer.n AS n
+RETURN s.acctbal AS s_acctbal, s.name AS s_name,
+       n.name AS n_name, p.partkey AS p_partkey,
+       p.mfgr AS p_mfgr, s.address AS s_address,
+       s.phone AS s_phone, s.comment AS s_comment
+ORDER BY s_acctbal DESC, n_name, s_name, p_partkey</pre></div>
+<div class="q"><h3>Q3</h3><pre>MATCH (c:Customer {mktsegment: $segment})
+      -[:PLACED]-&gt;(o:Order)
+WHERE o.orderdate &lt; $date1
+MATCH (o)-[:CONTAINS]-&gt;(l:LineItem)
+WHERE l.shipdate &gt; $date2
+WITH o, sum(l.extendedprice * (1 - l.discount)) AS revenue
+RETURN o.orderkey AS l_orderkey, revenue,
+       o.orderdate AS o_orderdate,
+       o.shippriority AS o_shippriority
+ORDER BY revenue DESC, o_orderdate</pre></div>
+<div class="q"><h3>Q4</h3><pre>MATCH (:Region {name: $region})&lt;-[:IN_REGION]-(n:Nation)
+      &lt;-[:IN_NATION]-(:Customer)-[:PLACED]-&gt;(o:Order)
+WHERE o.orderdate &gt;= $date
+  AND o.orderdate &lt; $date + duration(&#x27;P1Y&#x27;)
+MATCH (o)-[:CONTAINS]-&gt;(l:LineItem)
+      -[:FROM_SUPPLIER]-&gt;(:Supplier)-[:IN_NATION]-&gt;(n)
+RETURN n.name AS n_name,
+       sum(l.extendedprice * (1 - l.discount)) AS revenue
+ORDER BY revenue DESC</pre></div>
+</div>
+
+<h2>4. Conclusions: punts forts i febles del model en graf</h2>
+<ul>
+<li><b>On el graf brilla:</b> les consultes que segueixen relacions des d'un punt d'entrada petit. A la Q2 i la Q4 els <i>joins</i>
+de l'SQL es converteixen en recorreguts d'arestes amb cost proporcional a les arestes tocades (<i>index-free adjacency</i>), i la
+condició de mateixa nació de la Q4 és simplement compartir un node. La Q2 s'escriu sense subconsulta.</li>
+<li><b>On no aporta res:</b> la Q1 és una agregació sobre gairebé tota una taula, sense cap relació. En un graf, recórrer
+6&nbsp;M nodes i llegir-ne les propietats és més car que en un magatzem per columnes. L'única manera d'accelerar-la ha estat
+desnormalitzar (D5), que és una tècnica del món relacional (vistes materialitzades), no del graf.</li>
+<li><b>El disseny depèn de la càrrega de consultes:</b> PARTSUPP com a aresta i les arestes directes línia → proveïdor estan pensades
+per a aquestes 4 consultes. Una altra càrrega (p. ex. consultes sobre PARTSUPP com a entitat) faria preferible el node.
+Neo4j Community tampoc no garanteix la integritat referencial de les arestes ni l'existència de propietats: aquesta feina recau
+en l'aplicació (el carregador i <code>maintenance.py</code>).</li>
+<li><b>L'optimitzador no sempre encerta:</b> amb índexs poc selectius tria plans pitjors (D4). Cal mesurar amb <code>PROFILE</code>
+i no crear índexs "per si de cas".</li>
+</ul>
+
+<h2>5. Programa</h2>
+<p class="note">Python 3.12 i el driver oficial <code>neo4j</code>, amb Neo4j 5 a Docker (<code>docker compose up -d</code>).
+<code>main.py</code> crea l'esquema (<code>schema.py</code>), genera i insereix dades de mostra amb distribucions de TPC-H
+(<code>generate.py</code>, <code>load.py</code>, per lots amb <code>UNWIND</code>) i executa les 4 consultes amb paràmetres que es poden
+canviar per línia d'ordres. <code>validate.py</code> compara els resultats amb l'SQL original a SQLite, <code>benchmark.py</code>
+reprodueix les mesures d'aquest document i <code>maintenance.py</code> mostra el manteniment dels resums.</p>
+</body></html>
