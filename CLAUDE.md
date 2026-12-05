@@ -38,15 +38,17 @@ src/
 docs/              # font del PDF i figures
 ```
 
-## Model de graf (proposta inicial, a validar a la iteració 1)
+## Model de graf (iteració 1 feta — detall i justificació a `docs/disseny.md`)
 - Nodes: `Region`, `Nation`, `Supplier`, `Customer`, `Part`, `Order`, `LineItem`.
-- Arestes: `(Nation)-[:IN_REGION]->(Region)`, `(Supplier)-[:IN_NATION]->(Nation)`,
-  `(Customer)-[:IN_NATION]->(Nation)`, `(Customer)-[:PLACED]->(Order)`, `(Order)-[:CONTAINS]->(LineItem)`,
-  `(LineItem)-[:SUPPLIED_BY]->(Supplier)`, `(LineItem)-[:OF_PART]->(Part)`,
-  `(Part)-[:SUPPLIED_BY {supplycost, availqty, comment}]->(Supplier)` ← PARTSUPP com a relació amb propietats.
-- Les claus foranes NO es guarden com a propietats: són arestes. Les dates com a tipus `date` de Cypher.
-- Decisions obertes a justificar: PARTSUPP aresta vs node; desnormalitzar el sufix de `p_type` per a Q2
-  (`LIKE '%TYPE'` → `ENDS WITH` no pot usar un índex de rang); índexs útils vs inútils segons selectivitat.
+- Arestes: `(Nation)-[:IN_REGION]->(Region)`, `(Supplier|Customer)-[:IN_NATION]->(Nation)`,
+  `(Customer)-[:PLACED]->(Order)`, `(Order)-[:CONTAINS]->(LineItem)`, `(LineItem)-[:FROM_SUPPLIER]->(Supplier)`,
+  `(LineItem)-[:OF_PART]->(Part)`, `(Part)-[:SUPPLIED_BY {supplycost, availqty, comment}]->(Supplier)` (= PARTSUPP).
+- Propietats en minúscula sense prefix (`shipdate`, `mktsegment`...). Cap FK com a propietat (són arestes);
+  LineItem no té `orderkey` (identitat = comanda pare + `linenumber`). Dates com a `date`, decimals com a `float`.
+- Índexs: UNIQUE a les PK simples; RANGE a `Part.size`, `Customer.mktsegment`, `Order.orderdate` (a validar).
+  Sense índex a `LineItem.shipdate` (Q1 ~97 % selectivitat) ni a `Region.name` (5 nodes).
+- Oberts / a mesurar a la iteració 5: PARTSUPP aresta vs node (Q4), índex TEXT per `ENDS WITH` (Q2),
+  pre-agregació opcional `ShipDaySummary` per a la Q1 (D6).
 
 ## Selectivitats TPC-H a tenir presents (SF=1)
 - Q1: `l_shipdate <= '1998-12-01' - 60..120 dies` → ~95–98% de LineItem; un índex sobre `shipdate` gairebé no ajuda.
