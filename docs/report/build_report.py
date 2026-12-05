@@ -261,11 +261,12 @@ i no crear índexs "per si de cas".</li>
 </ul>
 
 <h2>5. Programa</h2>
-<p class="note">Python 3.12 i el driver oficial <code>neo4j</code>, amb Neo4j 5 a Docker (<code>docker compose up -d</code>).
-<code>main.py</code> crea l'esquema (<code>schema.py</code>), genera i insereix dades de mostra amb distribucions de TPC-H
-(<code>generate.py</code>, <code>load.py</code>, per lots amb <code>UNWIND</code>) i executa les 4 consultes amb paràmetres que es poden
-canviar per línia d'ordres. <code>validate.py</code> compara els resultats amb l'SQL original a SQLite, <code>benchmark.py</code>
-reprodueix les mesures d'aquest document i <code>maintenance.py</code> mostra el manteniment dels resums.</p>
+<p class="note">Python 3.12 i el driver oficial <code>neo4j</code> (amb <code>python-dotenv</code>), sobre Neo4j 5. Des de <code>src/</code>,
+<code>python main.py</code> crea l'esquema (<code>schema.py</code>), genera i insereix dades de mostra amb distribucions de TPC-H
+(<code>generate.py</code>, <code>load.py</code>, per lots amb <code>UNWIND</code>) i executa les consultes de <code>queries.py</code>
+amb paràmetres que es poden canviar per línia d'ordres (<code>python main.py --help</code>). La connexió es configura a
+<code>config.py</code> o amb les variables <code>NEO4J_URI</code>, <code>NEO4J_USER</code> i <code>NEO4J_PASSWORD</code>.
+<code>python maintenance.py</code> mostra el manteniment dels resums (D5).</p>
 """
 
 
