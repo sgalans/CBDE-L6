@@ -114,14 +114,14 @@ L'alternativa `(Order)-[:LINE {…}]->(Supplier)` s'estalviaria 6 M nodes i la Q
 | UNIQUE `Region.regionkey`, `Nation.nationkey`, `Supplier.suppkey`, `Customer.custkey`, `Part.partkey`, `Order.orderkey` | Càrrega i manteniment (`MATCH` per clau) | Integritat de les PK. Sense ells, cada inserció d'una aresta faria un *label scan* (p. ex. 1,5 M comandes per cada línia inserida). |
 | RANGE `Part.size` | Q2 | Selectivitat del 2 %: llegeix 4.000 de 200.000 parts (50× menys). Després el filtre `ENDS WITH` deixa ~800. |
 | RANGE `Customer.mktsegment` | Q3 | Selectivitat del 20 %: 30.000 de 150.000 clients. |
-| RANGE `Order.orderdate` | Q3/Q4 (a validar) | Q4 té un 15 %, però començar per la regió dona un 3 %. El planificador decidirà, i ho mesurarem. |
+| ~~RANGE `Order.orderdate`~~ | — | **Descartat després de mesurar (§4)**: el planificador hi entra per la Q3 (`< D`, ~48 %) i fa 3,15× db hits i 2× temps; a la Q4 fa 1,44× db hits sense guanyar temps. |
 | `Region.name` | Q2/Q4 | **No cal**: un *label scan* de 5 nodes. |
 | `LineItem.shipdate` | Q1 | **No**: la selectivitat del 97 % fa que un índex sigui pitjor que un recorregut seqüencial, perquè hi afegeix accessos aleatoris. A la Q3 el filtre es fa després d'arribar a la línia des de la comanda. |
 
 Sobre el `p_type LIKE '%TYPE'` de la Q2:
 - Un índex RANGE no serveix per a `ENDS WITH`.
 - Opcions: (a) un índex TEXT sobre `type`, que sí admet `ENDS WITH`; (b) una propietat derivada `material` amb la 3a síl·laba, que és redundant.
-- Com que `size` ja deixa només 4.000 parts, la millora màxima seria de 4.000 a 800 lectures. **No ho fem**: no val la redundància. Mesurarem l'índex TEXT com a alternativa.
+- Com que `size` ja deixa només 4.000 parts, la millora màxima seria de 4.000 a 800 lectures. **No ho fem**: no val la redundància. L'índex TEXT també es descarta després de mesurar-lo (§4): quan existeix, el planificador el prefereix al de `size` i fa 2,8× db hits.
 
 ### D5. Estimació del treball de cada query (punt de partida → expansions)
 
@@ -149,7 +149,33 @@ Amb el model base, la Q1 sempre llegeix ~6 M línies. L'enunciat demana justific
 - **Cost**: dades derivades (redundància controlada). Cada inserció, modificació o esborrat de línia actualitza un resum en O(1), però el resum del dia és un punt calent de concurrència.
 - **Recomanació**: implementar-ho com a **estructura opcional** i comparar Q1 amb i sense a la iteració 5. Així al PDF hi ha un exemple concret i amb xifres del compromís entre rendiment i redundància.
 
-## 4. Alternatives descartades (per citar al PDF)
+## 4. Resultats mesurats (iteració 5, SF = 0,1)
+
+Dades: 790.255 nodes i 2.047.258 relacions (600.411 LineItem). Paràmetres de validació TPC-H.
+Temps = mediana de 5 execucions amb la memòria cau calenta. Taules completes i operadors del pla a `docs/benchmark.md`.
+
+| Decisió | Comparació | db hits | Temps |
+|---|---|---|---|
+| D6 Pre-agregació Q1 | `ShipDaySummary` vs recorregut de LineItem | 37.421 vs 4.752.067 (**127× menys**) | 16,7 vs 1.973 ms (**118× més ràpid**) |
+| D4 Sense índex a `shipdate` | índex forçat amb `USING INDEX` vs recorregut | 0,87× | 2.073 vs 1.973 ms (+5 %; +11 % en una altra execució) |
+| D4 Índex `Part.size` | amb vs sense (Q2) | 5.035 vs 40.509 (**8× menys**) | 7,8 vs 19,9 ms (2,5×) |
+| D4 Índex TEXT `Part.type` | afegit al de `size` (Q2) | **2,8× més**: el planificador el tria | 12,5 vs 7,8 ms |
+| D4 Índex `Customer.mktsegment` | amb vs sense (Q3) | 239.361 vs 266.348 (−10 %) | 139,7 vs 144,8 ms (−4 %) |
+| D4 Índex `Order.orderdate` | afegit (Q3) | **3,15× més** | 279 vs 140 ms (**2×**) |
+| D4 Índex `Order.orderdate` | afegit (Q4) | 1,44× més | 70,0 vs 73,9 ms (soroll: ±3 % en 8 jocs de paràmetres) |
+| D1 PARTSUPP aresta vs node | model B / model A (Q4) | 480.249 vs 227.130 (**2,1×**) | 123,4 vs 73,9 ms (**1,67×**) |
+| D1 PARTSUPP aresta vs node | model B / model A (Q2) | 8.527 vs 5.035 (1,7×) | 8,0 vs 7,8 ms |
+
+Conclusions:
+- **D1 es confirma**: amb el salt extra línia → PartSupp → proveïdor, la Q4 fa el doble de db hits i triga un 67 % més.
+  Pel que fa a l'espai, un model B pur tindria ~25 % menys relacions (−520.000 a SF 0,1, perquè 2 arestes per línia passen a ser 1) i 80.000 nodes més.
+  Transformar el model A en el B costa ~30 s a SF 0,1.
+- **D6 és la millora més gran del treball**: dos ordres de magnitud a la Q1, a canvi de 3.814 nodes derivats (0,6 % del nombre de LineItem).
+- **El planificador s'equivoca** amb índexs poc selectius o de selectivitat difícil d'estimar (rang `< D` sobre el 48 %, `ENDS WITH`). Crear un índex té un cost de manteniment, però també pot fer **empitjorar** les queries. Per això l'esquema final només té `Part.size` i `Customer.mktsegment`, a més de les PK.
+- **`mktsegment` aporta poc** (−10 %): la feina de la Q3 està en les ~150.000 comandes i ~600.000 línies que es recorren, no en trobar els clients. Es manté perquè és barat (una taula que gairebé no canvia).
+- **Q4**: el planificador fa un *hash join* entre el costat de la regió (clients → comandes → línies) i el costat del proveïdor (1.000 proveïdors → nació). El patró amb `n` compartit permet tots dos plans.
+
+## 5. Alternatives descartades (per citar al PDF)
 
 - **Nodes de temps (`Day`/`Year`)**: no redueixen el treball de la Q1 (que segueix tocant el 97 %), i a la Q3/Q4 un índex de rang fa el mateix sense 1,5 M arestes extra.
 - **Segment de mercat com a node** (5 nodes, ~30.000 arestes cadascun): equival a l'índex `mktsegment`, però amb 150.000 arestes més.

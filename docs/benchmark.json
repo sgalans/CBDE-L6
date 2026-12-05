@@ -1,0 +1,225 @@
+{
+  "stats": {
+    "nodes": 790255,
+    "relationships": 2047258,
+    "lineitems": 600411
+  },
+  "model_b_build_s": 32.681377100001555,
+  "results": [
+    {
+      "query": "Q1",
+      "variant": "base: label scan, no index on shipdate",
+      "rows": 4,
+      "median_ms": 1973.0,
+      "min_ms": 1969.0,
+      "max_ms": 1988.9,
+      "db_hits": 4752067,
+      "page_cache_hits": 0,
+      "page_cache_misses": 0,
+      "plan_leaves": [
+        "NodeByLabelScan l:LineItem"
+      ]
+    },
+    {
+      "query": "Q1",
+      "variant": "forced RANGE index on shipdate",
+      "rows": 4,
+      "median_ms": 2072.9,
+      "min_ms": 2042.4,
+      "max_ms": 2130.0,
+      "db_hits": 4143119,
+      "page_cache_hits": 0,
+      "page_cache_misses": 0,
+      "plan_leaves": [
+        "NodeIndexSeekByRange RANGE INDEX l:LineItem(shipdate) WHERE shipdate <= $date"
+      ]
+    },
+    {
+      "query": "Q1",
+      "variant": "ShipDaySummary pre-aggregation (D6)",
+      "rows": 4,
+      "median_ms": 16.7,
+      "min_ms": 16.4,
+      "max_ms": 17.3,
+      "db_hits": 37421,
+      "page_cache_hits": 0,
+      "page_cache_misses": 0,
+      "plan_leaves": [
+        "NodeByLabelScan d:ShipDaySummary"
+      ]
+    },
+    {
+      "query": "Q2",
+      "variant": "base: RANGE index on size",
+      "rows": 39,
+      "median_ms": 7.8,
+      "min_ms": 7.5,
+      "max_ms": 8.8,
+      "db_hits": 5035,
+      "page_cache_hits": 0,
+      "page_cache_misses": 0,
+      "plan_leaves": [
+        "NodeByLabelScan anon_2:Region",
+        "NodeIndexSeek RANGE INDEX p:Part(size) WHERE size = $size"
+      ]
+    },
+    {
+      "query": "Q2",
+      "variant": "no index",
+      "rows": 39,
+      "median_ms": 19.9,
+      "min_ms": 19.3,
+      "max_ms": 21.7,
+      "db_hits": 40509,
+      "page_cache_hits": 0,
+      "page_cache_misses": 0,
+      "plan_leaves": [
+        "NodeByLabelScan anon_2:Region"
+      ]
+    },
+    {
+      "query": "Q2",
+      "variant": "size + TEXT index on type",
+      "rows": 39,
+      "median_ms": 12.5,
+      "min_ms": 12.0,
+      "max_ms": 12.8,
+      "db_hits": 14117,
+      "page_cache_hits": 0,
+      "page_cache_misses": 0,
+      "plan_leaves": [
+        "NodeIndexEndsWithScan TEXT INDEX p:Part(type) WHERE type ENDS WITH $type"
+      ]
+    },
+    {
+      "query": "Q2",
+      "variant": "only TEXT index on type",
+      "rows": 39,
+      "median_ms": 13.2,
+      "min_ms": 12.0,
+      "max_ms": 13.4,
+      "db_hits": 14117,
+      "page_cache_hits": 0,
+      "page_cache_misses": 0,
+      "plan_leaves": [
+        "NodeIndexEndsWithScan TEXT INDEX p:Part(type) WHERE type ENDS WITH $type"
+      ]
+    },
+    {
+      "query": "Q2",
+      "variant": "model B: PARTSUPP as node",
+      "rows": 39,
+      "median_ms": 8.0,
+      "min_ms": 7.9,
+      "max_ms": 8.4,
+      "db_hits": 8527,
+      "page_cache_hits": 0,
+      "page_cache_misses": 0,
+      "plan_leaves": [
+        "NodeByLabelScan anon_4:Region",
+        "NodeIndexSeek RANGE INDEX p:Part(size) WHERE size = $size"
+      ]
+    },
+    {
+      "query": "Q3",
+      "variant": "base: mktsegment index",
+      "rows": 1103,
+      "median_ms": 139.7,
+      "min_ms": 137.5,
+      "max_ms": 147.7,
+      "db_hits": 239361,
+      "page_cache_hits": 0,
+      "page_cache_misses": 0,
+      "plan_leaves": [
+        "NodeIndexSeek RANGE INDEX c:Customer(mktsegment) WHERE mktsegment = $segment"
+      ]
+    },
+    {
+      "query": "Q3",
+      "variant": "+ orderdate index",
+      "rows": 1103,
+      "median_ms": 279.1,
+      "min_ms": 261.8,
+      "max_ms": 281.8,
+      "db_hits": 752997,
+      "page_cache_hits": 0,
+      "page_cache_misses": 0,
+      "plan_leaves": [
+        "NodeIndexSeekByRange RANGE INDEX o:Order(orderdate) WHERE orderdate < $date1, cache[o.orderdate]"
+      ]
+    },
+    {
+      "query": "Q3",
+      "variant": "no index",
+      "rows": 1103,
+      "median_ms": 144.8,
+      "min_ms": 141.2,
+      "max_ms": 153.4,
+      "db_hits": 266348,
+      "page_cache_hits": 0,
+      "page_cache_misses": 0,
+      "plan_leaves": [
+        "NodeByLabelScan c:Customer"
+      ]
+    },
+    {
+      "query": "Q3",
+      "variant": "only orderdate index",
+      "rows": 1103,
+      "median_ms": 254.6,
+      "min_ms": 244.5,
+      "max_ms": 275.4,
+      "db_hits": 752997,
+      "page_cache_hits": 0,
+      "page_cache_misses": 0,
+      "plan_leaves": [
+        "NodeIndexSeekByRange RANGE INDEX o:Order(orderdate) WHERE orderdate < $date1, cache[o.orderdate]"
+      ]
+    },
+    {
+      "query": "Q4",
+      "variant": "base: no index (entry through Region)",
+      "rows": 5,
+      "median_ms": 73.9,
+      "min_ms": 73.0,
+      "max_ms": 81.4,
+      "db_hits": 227130,
+      "page_cache_hits": 0,
+      "page_cache_misses": 0,
+      "plan_leaves": [
+        "NodeByLabelScan anon_7:Supplier",
+        "NodeByLabelScan anon_0:Region"
+      ]
+    },
+    {
+      "query": "Q4",
+      "variant": "+ orderdate index",
+      "rows": 5,
+      "median_ms": 70.0,
+      "min_ms": 67.4,
+      "max_ms": 78.3,
+      "db_hits": 325993,
+      "page_cache_hits": 0,
+      "page_cache_misses": 0,
+      "plan_leaves": [
+        "NodeByLabelScan anon_0:Region",
+        "NodeIndexSeekByRange RANGE INDEX o:Order(orderdate) WHERE orderdate >= $date AND orderdate < $date + RuntimeConstant(duration($autostring_0))"
+      ]
+    },
+    {
+      "query": "Q4",
+      "variant": "model B: PARTSUPP as node",
+      "rows": 5,
+      "median_ms": 123.4,
+      "min_ms": 121.6,
+      "max_ms": 124.8,
+      "db_hits": 480249,
+      "page_cache_hits": 0,
+      "page_cache_misses": 0,
+      "plan_leaves": [
+        "NodeByLabelScan anon_9:Supplier",
+        "NodeByLabelScan anon_0:Region"
+      ]
+    }
+  ]
+}

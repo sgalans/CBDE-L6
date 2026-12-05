@@ -35,14 +35,19 @@ CONSTRAINTS = {
 INDEXES = {
     "part_size":           "RANGE INDEX FOR (p:Part)     ON (p.size)",         # Q2: ~2 % of parts
     "customer_mktsegment": "RANGE INDEX FOR (c:Customer) ON (c.mktsegment)",   # Q3: ~20 % of customers
-    "order_orderdate":     "RANGE INDEX FOR (o:Order)    ON (o.orderdate)",    # Q3/Q4: to be validated
 }
-# Deliberately NOT indexed: LineItem.shipdate (Q1 selects ~97 %), Region.name (5 nodes).
+# Deliberately NOT indexed (measured in iteration 5, docs/benchmark.md):
+#   LineItem.shipdate: Q1 selects ~97 %; a forced index seek is slower than the label scan.
+#   Order.orderdate:   the planner starts Q3 from it (o_orderdate < D keeps ~48 %): 3.1x db hits, 1.8x time.
+#                      Q4 does 1.4x db hits with it and gains nothing in time.
+#   Part.type (TEXT):  the planner prefers it over Part.size for Q2 and does 2.8x db hits.
+#   Region.name:       5 nodes.
 
 # Optional alternatives, measured in iteration 5.
 OPTIONAL_INDEXES = {
     "part_type_text": "TEXT INDEX FOR (p:Part) ON (p.type)",  # Q2: supports ENDS WITH
 }
+OBSOLETE_INDEXES = ["order_orderdate"]  # dropped by create_schema if a previous version created it
 
 
 def create_schema(driver: Driver, text_index: bool = False) -> None:
@@ -54,6 +59,8 @@ def create_schema(driver: Driver, text_index: bool = False) -> None:
     for name, body in indexes.items():
         kind, rest = body.split(" INDEX ", 1)
         driver.execute_query(f"CREATE {kind} INDEX {name} IF NOT EXISTS {rest}")
+    for name in OBSOLETE_INDEXES:
+        drop_index(driver, name)
     driver.execute_query("CALL db.awaitIndexes(300)")
 
 

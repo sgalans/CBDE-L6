@@ -35,7 +35,7 @@ src/
   queries.py       # fet: Q1, Q1_SUMMARY, Q2, Q3, Q4 + default_params() / random_params() (rangs TPC-H §2.4)
   main.py          # fet: lliurable; reset -> schema -> load -> queries (--skip-load, --qN-* per paràmetres)
   validate.py      # fet: mateixes dades a SQLite, SQL original de l'enunciat, compara fila a fila
-  benchmark.py     # PROFILE/temps per a la justificació quantitativa
+  benchmark.py     # fet: experiments D1/D4/D6 → docs/benchmark.md + .json (PROFILE db hits, mediana de temps)
 docs/              # font del PDF i figures
 ```
 
@@ -46,11 +46,12 @@ docs/              # font del PDF i figures
   `(LineItem)-[:OF_PART]->(Part)`, `(Part)-[:SUPPLIED_BY {supplycost, availqty, comment}]->(Supplier)` (= PARTSUPP).
 - Propietats en minúscula sense prefix (`shipdate`, `mktsegment`...). Cap FK com a propietat (són arestes);
   LineItem no té `orderkey` (identitat = comanda pare + `linenumber`). Dates com a `date`, decimals com a `float`.
-- Índexs: UNIQUE a les PK simples; RANGE a `Part.size`, `Customer.mktsegment`, `Order.orderdate` (a validar).
-  Sense índex a `LineItem.shipdate` (Q1 ~97 % selectivitat) ni a `Region.name` (5 nodes).
+- Índexs finals: UNIQUE a les PK simples; RANGE a `Part.size` i `Customer.mktsegment`. Res més.
+  Descartats després de mesurar: `Order.orderdate` (Q3 3,15× db hits), TEXT `Part.type` (el planificador el
+  prefereix i fa 2,8× db hits), `LineItem.shipdate` (Q1 ~97 %). `Region.name` no cal (5 nodes).
 - Composite UNIQUE sí funciona a Community (usat per `ShipDaySummary(shipdate, returnflag, linestatus)`).
-- Oberts / a mesurar a la iteració 5: PARTSUPP aresta vs node (Q4), índex TEXT per `ENDS WITH` (Q2),
-  pre-agregació opcional `ShipDaySummary` per a la Q1 (D6).
+- Mesurat (iteració 5, SF 0,1, `docs/disseny.md` §4): model B (PARTSUPP com a node) fa la Q4 2,1× db hits i 1,67× temps;
+  `ShipDaySummary` fa la Q1 127× menys db hits i 118× més ràpida.
 
 ## Selectivitats TPC-H a tenir presents (SF=1)
 - Q1: `l_shipdate <= '1998-12-01' - 60..120 dies` → ~95–98% de LineItem; un índex sobre `shipdate` gairebé no ajuda.
@@ -73,6 +74,11 @@ docs/              # font del PDF i figures
 - Q3: s'agrupa pel node `o` (orderkey, orderdate, shippriority en depenen funcionalment).
 - Q4: `c_nationkey = s_nationkey` = mateixa variable `n` als dos extrems del patró.
 - Els temps de `main.py` inclouen planificació en fred: no són vàlids per al PDF (iteració 5 amb warm-up).
+
+## Benchmark (iteració 5 feta)
+- Dades actuals al contenidor: SF 0,1 seed 42 amb summaries (càrrega ~2 min). `validate.py --sf 0.1` OK.
+- `python benchmark.py` (~3 min) regenera `docs/benchmark.md`/`.json`; construeix i esborra el model B temporalment.
+- La mida dels fitxers del store no és fiable (preassignació per blocs, registres esborrats): calcular l'espai per recompte.
 
 ## Convencions
 - Queries sempre parametritzades (`$date`, `$region`...), mai concatenant strings.
