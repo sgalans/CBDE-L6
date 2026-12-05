@@ -15,10 +15,13 @@ Pràctica de l'assignatura CBDE (UPC). Cal modelar l'esquema **TPC-H** com a gra
 2. **Programa** (Python) que: crea esquema (constraints/índexs), insereix dades de mostra coherents amb el
    disseny, i executa les 4 queries amb paràmetres.
 
-## Stack
-- Python 3.12 + driver oficial `neo4j` (`pip install neo4j`).
-- Neo4j 5.x: Neo4j Desktop o Docker (`docker run -p7474:7474 -p7687:7687 -e NEO4J_AUTH=neo4j/password neo4j:5`).
-- Connexió per variables d'entorn `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` (mai credencials al codi).
+## Stack i entorn (iteració 0 feta)
+- Python 3.12 en venv `.venv/` (`requirements.txt`: `neo4j` 6.x, `python-dotenv`).
+- Neo4j **5.26 Community** amb Docker: `docker compose up -d` (contenidor `cbde-neo4j`, volum `neo4j-data`).
+  Bolt `bolt://localhost:7687`, Browser `http://localhost:7474`.
+- Credencials a `.env` (no versionat; plantilla a `.env.example`), llegides per `src/config.py` (`get_driver()`).
+- Executar scripts des de `src/` amb `../.venv/Scripts/python <script>.py`. Smoke test: `check_connection.py`.
+- Community edition: no hi ha índexs/constraints d'existència ni `NODE KEY` (Enterprise); sí `UNIQUE`, RANGE, TEXT.
 - Sintaxi Cypher de Neo4j 5 (`CREATE CONSTRAINT ... FOR ... REQUIRE`, `CREATE INDEX ... FOR ... ON`).
   No usar la sintaxi antiga `ON ... ASSERT` de les transparències.
 

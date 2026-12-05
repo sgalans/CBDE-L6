@@ -1,1 +1,12 @@
-# CBDE-L5
+# CBDE Lab 6 — TPC-H as a graph in Neo4j
+
+## Setup
+```bash
+cp .env.example .env                 # credentials (Docker uses the same values)
+docker compose up -d                 # Neo4j 5 at bolt://localhost:7687, browser at http://localhost:7474
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements.txt   # Windows (Linux/macOS: .venv/bin/python)
+cd src && ../.venv/Scripts/python check_connection.py     # smoke test
+```
+
+Stop with `docker compose down` (data persists in the `neo4j-data` volume; add `-v` to wipe it).
