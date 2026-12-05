@@ -10,3 +10,10 @@ cd src && ../.venv/Scripts/python check_connection.py     # smoke test
 ```
 
 Stop with `docker compose down` (data persists in the `neo4j-data` volume; add `-v` to wipe it).
+
+## Load sample data
+```bash
+cd src
+../.venv/Scripts/python schema.py --show                        # constraints and indexes
+../.venv/Scripts/python load.py --sf 0.01 --reset --summaries   # TPC-H SF=0.01 (~60K lineitems, ~15 s)
+```
